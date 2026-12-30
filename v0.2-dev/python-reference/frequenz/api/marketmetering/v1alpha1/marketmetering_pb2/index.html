@@ -8950,7 +8950,9 @@ entity or timestamp, differentiated only by revision number.</p>
 
     <div class="doc doc-contents ">
 
-        <p>REVISION_TOO_OLD: Revision is older than stored; cannot overwrite.</p>
+        <p>REVISION_TOO_OLD: Reserved for backward compatibility; the service no
+longer returns this code. A sample with a revision lower than the one
+already stored is accepted and kept, not rejected.</p>
 
     </div>
 
@@ -11471,14 +11473,16 @@ limiting which historical revisions qualify for inclusion.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Revision number used to correct previously ingested samples.</p>
-
-
-<details class="monotonically-increasing-revision-number-for-the-exact-tuple" open>
-  <summary>Monotonically increasing revision number for the exact tuple</summary>
-  <p>(market_location, direction, metric_type, sample_time)</p>
-</details>        <p>Larger numbers represent newer revisions. A new revision replaces the
-previous one only for the same key tuple.</p>
+        <p>Revision number used to correct or replace a previously ingested
+sample for the exact tuple:
+  (market_location, direction, metric_type, sample_time)</p>
+<p>The client picks this number and it does not have to increase from
+one sample to the next. A sample is stored under its own revision
+when that revision is not already taken. Reads return the sample
+with the highest revision for the tuple as the latest value, no
+matter the order in which revisions arrived. Sending the same
+revision again with the same values is a no-op; sending it with
+different values is rejected as REVISION_CONFLICT.</p>
 
     </div>
 
@@ -13045,8 +13049,7 @@ for the same tuple:</p>
       A sample with the same revision already exists but differs in
       payload. The returned sample has the same revision number.</p>
 <p>• REVISION_TOO_OLD
-      A newer revision already exists. The returned sample represents
-      the latest stored revision (highest numeric revision).</p>
+      The service no longer returns this code.</p>
 <p>• Other error codes
       This field is unset.</p>
 <div class="admonition important">
@@ -13805,19 +13808,24 @@ Revision numbers increase monotonically and allow clients to:</p>
 acknowledgement response.</p>
 
 
-<details class="the-server-performs-strict-validation-of" open>
-  <summary>The server performs strict validation of</summary>
+<details class="the-server-performs-validation-of" open>
+  <summary>The server performs validation of</summary>
   <p>• timestamp alignment with the Market Location's contractual resolution,
 • energy-flow direction against supported_directions,
 • metric_type against supported metrics,
 • metric_unit consistency with metric_type,
-• revision monotonicity for the (ML, direction, metric, timestamp) tuple.</p>
+• what is already stored at the exact (ML, direction, metric, timestamp,
+  revision) tuple, to decide whether to store the sample, answer that
+  it is already stored unchanged, or report a conflict.</p>
 </details>        <div class="admonition important">
 <p class="admonition-title">Correction via revisioning (no deletion)</p>
 <p>The MarketMeteringService never deletes samples. Regulated metering
 processes require a full historical audit trail.</p>
-<p>A previously ingested sample is corrected by submitting a new revision
-with the same sample_time but a higher revision value.</p>
+<p>A previously ingested sample is corrected by submitting a new sample
+for the same sample_time, under a revision number chosen by the
+client. The revision does not have to be higher than earlier ones; a
+lower revision is still stored and kept in the history, it just does
+not become the latest value.</p>
 <p>Typical patterns:
   • Invalidate a value → send a new revision with
     <code>quality = DATA_QUALITY_MISSING</code> and value = 0.

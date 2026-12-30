@@ -3009,9 +3009,8 @@ limiting which historical revisions qualify for inclusion.</p>
 | value | <a href="#double">double</a> | optional | Numeric value measured by the upstream meter.</p>
 <p>!!! note &#34;Value for missing samples&#34; When <code>quality = DATA_QUALITY_MISSING</code>, the value SHOULD be unset. |
 | quality | <a href="#frequenz-api-marketmetering-v1alpha1-DataQuality">DataQuality</a> |  | Quality classification of the native reading. |
-| revision | <a href="#uint64">uint64</a> |  | Revision number used to correct previously ingested samples.</p>
-<p>Monotonically increasing revision number for the exact tuple: (market_location, direction, metric_type, sample_time)</p>
-<p>Larger numbers represent newer revisions. A new revision replaces the previous one only for the same key tuple. |</p>
+| revision | <a href="#uint64">uint64</a> |  | Revision number used to correct or replace a previously ingested sample for the exact tuple: (market_location, direction, metric_type, sample_time)</p>
+<p>The client picks this number and it does not have to increase from one sample to the next. A sample is stored under its own revision when that revision is not already taken. Reads return the sample with the highest revision for the tuple as the latest value, no matter the order in which revisions arrived. Sending the same revision again with the same values is a no-op; sending it with different values is rejected as REVISION_CONFLICT. |</p>
 <p><a name="frequenz-api-marketmetering-v1alpha1-MarketLocationSampleDetail"></a></p>
 <h3 id="marketlocationsampledetail">MarketLocationSampleDetail<a class="headerlink" href="#marketlocationsampledetail" title="Permanent link">¤</a></h3>
 <p>Represents a metering sample with additional metadata.</p>
@@ -3181,54 +3180,54 @@ Locations.</p>
         • MarketLocationRef
         • EnergyFlowDirection
         • MetricType</p>
-<div class="language-text highlight"><pre><span></span><code>Example:
-    2 Market Locations × 1 Direction × 2 Metrics = 4 series
-
-Each of these is emitted as a separate MarketLocationSeries in the
-streamed response.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Example:
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    2 Market Locations × 1 Direction × 2 Metrics = 4 series
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>Each of these is emitted as a separate MarketLocationSeries in the
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>streamed response.
+</span></code></pre></div>
 <p>!!! example &#34;Example Request&#34;
     The following example requests ENERGY samples for two Market Locations,
     both in IMPORT direction, over a 24-hour window:</p>
-<div class="language-text highlight"><pre><span></span><code>```json
-{
-  &amp;#34;market_location_refs&amp;#34;: [
-    {
-      &amp;#34;enterprise_id&amp;#34;: 42,
-      &amp;#34;market_location_id&amp;#34;: {
-        &amp;#34;value&amp;#34;: &amp;#34;DE01234567890&amp;#34;,
-        &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MALO_ID&amp;#34;
-      }
-    },
-    {
-      &amp;#34;enterprise_id&amp;#34;: 44,
-      &amp;#34;market_location_id&amp;#34;: {
-        &amp;#34;value&amp;#34;: &amp;#34;18 1066 1234 567 8901 234&amp;#34;,
-        &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MPAN&amp;#34;
-      }
-    }
-  ],
-  &amp;#34;directions&amp;#34;: [
-    &amp;#34;ENERGY_FLOW_DIRECTION_IMPORT&amp;#34;
-  ],
-  &amp;#34;metric_types&amp;#34;: [
-    &amp;#34;METRIC_TYPE_ACTIVE_ENERGY&amp;#34;
-  ],
-  &amp;#34;stream_filter&amp;#34;: {
-    &amp;#34;revision_strategy&amp;#34;: &amp;#34;REVISION_STRATEGY_LATEST_ONLY&amp;#34;,
-    &amp;#34;time_filter&amp;#34;: {
-      &amp;#34;interval&amp;#34;: {
-        &amp;#34;start_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
-        &amp;#34;end_time&amp;#34;:   &amp;#34;2025-01-02T00:00:00Z&amp;#34;
-      }
-    },
-    &amp;#34;resampling_options&amp;#34;: {
-      &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;
-    }
-  }
-}
-```
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>```json
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  &amp;#34;market_location_refs&amp;#34;: [
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    {
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>      &amp;#34;enterprise_id&amp;#34;: 42,
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>      &amp;#34;market_location_id&amp;#34;: {
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>        &amp;#34;value&amp;#34;: &amp;#34;DE01234567890&amp;#34;,
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MALO_ID&amp;#34;
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>      }
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    },
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    {
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>      &amp;#34;enterprise_id&amp;#34;: 44,
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>      &amp;#34;market_location_id&amp;#34;: {
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>        &amp;#34;value&amp;#34;: &amp;#34;18 1066 1234 567 8901 234&amp;#34;,
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>        &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MPAN&amp;#34;
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>      }
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>    }
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>  ],
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>  &amp;#34;directions&amp;#34;: [
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>    &amp;#34;ENERGY_FLOW_DIRECTION_IMPORT&amp;#34;
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>  ],
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>  &amp;#34;metric_types&amp;#34;: [
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>    &amp;#34;METRIC_TYPE_ACTIVE_ENERGY&amp;#34;
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>  ],
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>  &amp;#34;stream_filter&amp;#34;: {
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>    &amp;#34;revision_strategy&amp;#34;: &amp;#34;REVISION_STRATEGY_LATEST_ONLY&amp;#34;,
+</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>    &amp;#34;time_filter&amp;#34;: {
+</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>      &amp;#34;interval&amp;#34;: {
+</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>        &amp;#34;start_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
+</span><span id="__span-12-30"><a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>        &amp;#34;end_time&amp;#34;:   &amp;#34;2025-01-02T00:00:00Z&amp;#34;
+</span><span id="__span-12-31"><a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a>      }
+</span><span id="__span-12-32"><a id="__codelineno-12-32" name="__codelineno-12-32" href="#__codelineno-12-32"></a>    },
+</span><span id="__span-12-33"><a id="__codelineno-12-33" name="__codelineno-12-33" href="#__codelineno-12-33"></a>    &amp;#34;resampling_options&amp;#34;: {
+</span><span id="__span-12-34"><a id="__codelineno-12-34" name="__codelineno-12-34" href="#__codelineno-12-34"></a>      &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;
+</span><span id="__span-12-35"><a id="__codelineno-12-35" name="__codelineno-12-35" href="#__codelineno-12-35"></a>    }
+</span><span id="__span-12-36"><a id="__codelineno-12-36" name="__codelineno-12-36" href="#__codelineno-12-36"></a>  }
+</span><span id="__span-12-37"><a id="__codelineno-12-37" name="__codelineno-12-37" href="#__codelineno-12-37"></a>}
+</span><span id="__span-12-38"><a id="__codelineno-12-38" name="__codelineno-12-38" href="#__codelineno-12-38"></a>```
+</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3277,75 +3276,75 @@ message as an independent, self-contained segment. Responses may be chunked.</p>
     chunks of different series, or across series. A client MUST treat every
     received MarketLocationSeries as an independent, self-contained
     segment and merge or sort samples locally if ordering is required.</p>
-<div class="language-text highlight"><pre><span></span><code>The service may also emit more than one sample with identical
-`sample_time`. This is normal and reflects the correction workflows
-required in regulated metering and real-time resampling.
-
-A sample may be re-emitted whenever the service obtains better or newer
-information for that timestamp—whether through revised native readings,
-delayed arrivals, or updated resampling intervals.
-
-Clients MUST deduplicate samples for the same `sample_time` by:
-
-  1. Prefer the sample with the highest revision, when revisions
-     are present, otherwise
-  2. Prefer the sample with the latest update_time.
-
-This rule applies uniformly to both native and resampled streams.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>The service may also emit more than one sample with identical
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>`sample_time`. This is normal and reflects the correction workflows
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>required in regulated metering and real-time resampling.
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>A sample may be re-emitted whenever the service obtains better or newer
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>information for that timestamp—whether through revised native readings,
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>delayed arrivals, or updated resampling intervals.
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>Clients MUST deduplicate samples for the same `sample_time` by:
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>  1. Prefer the sample with the highest revision, when revisions
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>     are present, otherwise
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>  2. Prefer the sample with the latest update_time.
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>This rule applies uniformly to both native and resampled streams.
+</span></code></pre></div>
 <p>!!! example &#34;Example Response Fragment&#34;
     Below is an example fragment of a streamed response for a request that
     queried IMPORT active energy values for a single Market Location over a
     24-hour period (no downsampling or upsampling applied).</p>
-<div class="language-text highlight"><pre><span></span><code>```json
-{
-  &amp;#34;time_filter&amp;#34;: {
-    &amp;#34;interval&amp;#34;: {
-      &amp;#34;start_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
-      &amp;#34;end_time&amp;#34;:   &amp;#34;2025-01-02T00:00:00Z&amp;#34;
-    }
-  },
-  &amp;#34;revision_strategy&amp;#34;: &amp;#34;REVISION_STRATEGY_LATEST_ONLY&amp;#34;,
-  &amp;#34;resampling_options&amp;#34;: {
-    &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;,
-    &amp;#34;downsampling_method&amp;#34;: &amp;#34;DOWNSAMPLING_METHOD_MEAN&amp;#34;
-  },
-  &amp;#34;series&amp;#34;: [
-    {
-      &amp;#34;market_location_ref&amp;#34;: {
-        &amp;#34;enterprise_id&amp;#34;: 42,
-        &amp;#34;market_location_id&amp;#34;: {
-          &amp;#34;value&amp;#34;: &amp;#34;DE01234567890&amp;#34;,
-          &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MALO_ID&amp;#34;
-        }
-      },
-      &amp;#34;direction&amp;#34;: &amp;#34;ENERGY_FLOW_DIRECTION_IMPORT&amp;#34;,
-      &amp;#34;metric_type&amp;#34;: &amp;#34;METRIC_TYPE_ACTIVE_ENERGY&amp;#34;,
-      &amp;#34;metric_unit&amp;#34;: &amp;#34;METRIC_UNIT_KWH&amp;#34;,
-      &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;,
-      &amp;#34;samples&amp;#34;: [
-        {
-          &amp;#34;sample_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
-          &amp;#34;value&amp;#34;: 1.234,
-          &amp;#34;quality&amp;#34;: &amp;#34;DATA_QUALITY_MEASURED&amp;#34;,
-          &amp;#34;revision&amp;#34;: 1,
-          &amp;#34;sample_update_time&amp;#34;: &amp;#34;2025-01-01T00:00:02Z&amp;#34;,
-          &amp;#34;resampling_method&amp;#34;: &amp;#34;RESAMPLING_METHOD_NATIVE&amp;#34;
-        },
-        {
-          &amp;#34;sample_time&amp;#34;: &amp;#34;2025-01-01T00:15:00Z&amp;#34;,
-          &amp;#34;value&amp;#34;: 0.987,
-          &amp;#34;quality&amp;#34;: &amp;#34;DATA_QUALITY_MEASURED&amp;#34;,
-          &amp;#34;revision&amp;#34;: 1,
-          &amp;#34;sample_update_time&amp;#34;: &amp;#34;2025-01-01T00:15:02Z&amp;#34;,
-          &amp;#34;resampling_method&amp;#34;: &amp;#34;RESAMPLING_METHOD_NATIVE&amp;#34;
-        }
-      ]
-    }
-  ]
-}
-```
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>```json
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  &amp;#34;time_filter&amp;#34;: {
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    &amp;#34;interval&amp;#34;: {
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>      &amp;#34;start_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>      &amp;#34;end_time&amp;#34;:   &amp;#34;2025-01-02T00:00:00Z&amp;#34;
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    }
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  },
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>  &amp;#34;revision_strategy&amp;#34;: &amp;#34;REVISION_STRATEGY_LATEST_ONLY&amp;#34;,
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>  &amp;#34;resampling_options&amp;#34;: {
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;,
+</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    &amp;#34;downsampling_method&amp;#34;: &amp;#34;DOWNSAMPLING_METHOD_MEAN&amp;#34;
+</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>  },
+</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  &amp;#34;series&amp;#34;: [
+</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>    {
+</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>      &amp;#34;market_location_ref&amp;#34;: {
+</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>        &amp;#34;enterprise_id&amp;#34;: 42,
+</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>        &amp;#34;market_location_id&amp;#34;: {
+</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>          &amp;#34;value&amp;#34;: &amp;#34;DE01234567890&amp;#34;,
+</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>          &amp;#34;type&amp;#34;: &amp;#34;MARKET_LOCATION_ID_TYPE_MALO_ID&amp;#34;
+</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>        }
+</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>      },
+</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>      &amp;#34;direction&amp;#34;: &amp;#34;ENERGY_FLOW_DIRECTION_IMPORT&amp;#34;,
+</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>      &amp;#34;metric_type&amp;#34;: &amp;#34;METRIC_TYPE_ACTIVE_ENERGY&amp;#34;,
+</span><span id="__span-14-25"><a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>      &amp;#34;metric_unit&amp;#34;: &amp;#34;METRIC_UNIT_KWH&amp;#34;,
+</span><span id="__span-14-26"><a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>      &amp;#34;resolution&amp;#34;: &amp;#34;TIME_RESOLUTION_15_MIN&amp;#34;,
+</span><span id="__span-14-27"><a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>      &amp;#34;samples&amp;#34;: [
+</span><span id="__span-14-28"><a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>        {
+</span><span id="__span-14-29"><a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>          &amp;#34;sample_time&amp;#34;: &amp;#34;2025-01-01T00:00:00Z&amp;#34;,
+</span><span id="__span-14-30"><a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a>          &amp;#34;value&amp;#34;: 1.234,
+</span><span id="__span-14-31"><a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a>          &amp;#34;quality&amp;#34;: &amp;#34;DATA_QUALITY_MEASURED&amp;#34;,
+</span><span id="__span-14-32"><a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a>          &amp;#34;revision&amp;#34;: 1,
+</span><span id="__span-14-33"><a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a>          &amp;#34;sample_update_time&amp;#34;: &amp;#34;2025-01-01T00:00:02Z&amp;#34;,
+</span><span id="__span-14-34"><a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>          &amp;#34;resampling_method&amp;#34;: &amp;#34;RESAMPLING_METHOD_NATIVE&amp;#34;
+</span><span id="__span-14-35"><a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>        },
+</span><span id="__span-14-36"><a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>        {
+</span><span id="__span-14-37"><a id="__codelineno-14-37" name="__codelineno-14-37" href="#__codelineno-14-37"></a>          &amp;#34;sample_time&amp;#34;: &amp;#34;2025-01-01T00:15:00Z&amp;#34;,
+</span><span id="__span-14-38"><a id="__codelineno-14-38" name="__codelineno-14-38" href="#__codelineno-14-38"></a>          &amp;#34;value&amp;#34;: 0.987,
+</span><span id="__span-14-39"><a id="__codelineno-14-39" name="__codelineno-14-39" href="#__codelineno-14-39"></a>          &amp;#34;quality&amp;#34;: &amp;#34;DATA_QUALITY_MEASURED&amp;#34;,
+</span><span id="__span-14-40"><a id="__codelineno-14-40" name="__codelineno-14-40" href="#__codelineno-14-40"></a>          &amp;#34;revision&amp;#34;: 1,
+</span><span id="__span-14-41"><a id="__codelineno-14-41" name="__codelineno-14-41" href="#__codelineno-14-41"></a>          &amp;#34;sample_update_time&amp;#34;: &amp;#34;2025-01-01T00:15:02Z&amp;#34;,
+</span><span id="__span-14-42"><a id="__codelineno-14-42" name="__codelineno-14-42" href="#__codelineno-14-42"></a>          &amp;#34;resampling_method&amp;#34;: &amp;#34;RESAMPLING_METHOD_NATIVE&amp;#34;
+</span><span id="__span-14-43"><a id="__codelineno-14-43" name="__codelineno-14-43" href="#__codelineno-14-43"></a>        }
+</span><span id="__span-14-44"><a id="__codelineno-14-44" name="__codelineno-14-44" href="#__codelineno-14-44"></a>      ]
+</span><span id="__span-14-45"><a id="__codelineno-14-45" name="__codelineno-14-45" href="#__codelineno-14-45"></a>    }
+</span><span id="__span-14-46"><a id="__codelineno-14-46" name="__codelineno-14-46" href="#__codelineno-14-46"></a>  ]
+</span><span id="__span-14-47"><a id="__codelineno-14-47" name="__codelineno-14-47" href="#__codelineno-14-47"></a>}
+</span><span id="__span-14-48"><a id="__codelineno-14-48" name="__codelineno-14-48" href="#__codelineno-14-48"></a>```
+</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3393,15 +3392,15 @@ in the materialized grid.</p>
     [t, t &#43; Δt) contribute to the aggregated value for that interval. The
     timestamp of the aggregated sample is exactly t, the start of the
     interval.</p>
-<div class="language-text highlight"><pre><span></span><code>For each interval k:
-    Ik = [T0 &amp;#43; k·ΔT,  T0 &amp;#43; (k&amp;#43;1)·ΔT)
-
-The aggregated value A_k is the arithmetic mean of all samples whose
-timestamps ts satisfy: ts ∈ Ik
-
-The resampled series consists of points:
-    (t = T0 &amp;#43; k·ΔT,  value = A_k)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>For each interval k:
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>    Ik = [T0 &amp;#43; k·ΔT,  T0 &amp;#43; (k&amp;#43;1)·ΔT)
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>The aggregated value A_k is the arithmetic mean of all samples whose
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>timestamps ts satisfy: ts ∈ Ik
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>The resampled series consists of points:
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    (t = T0 &amp;#43; k·ΔT,  value = A_k)
+</span></code></pre></div>
 <p>!!! example &#34;Upsampling: 15-minute → 5-minute&#34;
     If the native resolution is Δt = 15 min and the requested resolution is
     ΔT = 5 min, each native interval expands into three equally sized
@@ -3472,7 +3471,7 @@ information to support reconciliation and retry logic.</p>
 <p>(market_location_ref, direction, metric_type, metric_unit, sample_time)</p>
 <p>Behavior by error_code:</p>
 <p>• REVISION_CONFLICT A sample with the same revision already exists but differs in payload. The returned sample has the same revision number.</p>
-<p>• REVISION_TOO_OLD A newer revision already exists. The returned sample represents the latest stored revision (highest numeric revision).</p>
+<p>• REVISION_TOO_OLD The service no longer returns this code.</p>
 <p>• Other error codes This field is unset.</p>
 <p>!!! important <code>existing_sample</code> always refers to the same logical tuple as the request. It never refers to a different timestamp or metric. |</p>
 <p><a name="frequenz-api-marketmetering-v1alpha1-TimeFilter"></a></p>
@@ -3565,23 +3564,23 @@ remain retrievable when using revision_strategy = REVISION_STRATEGY_ALL.</p>
 <p>Container for all mutable Market Location fields.</p>
 <p>!!! important &#34;Metadata Updates&#34;
     The following fields are mutable:</p>
-<div class="language-text highlight"><pre><span></span><code>  • display_name
-  • payload
-
-The following fields are conditionally mutable:
-
-  • supported_directions
-      - Append-only: new directions may be added.
-        Example: [IMPORT] → [IMPORT, EXPORT]
-      - Removing directions is NOT allowed because historical samples
-        may exist for those directions.
-
-  • time_resolution
-      - May be updated only to a finer resolution (e.g., PT60M →
-        PT15M).
-      - Resolution changes apply only to future samples; historical
-        samples retain their original resolution.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>  • display_name
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  • payload
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>The following fields are conditionally mutable:
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>  • supported_directions
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>      - Append-only: new directions may be added.
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>        Example: [IMPORT] → [IMPORT, EXPORT]
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>      - Removing directions is NOT allowed because historical samples
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>        may exist for those directions.
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>  • time_resolution
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>      - May be updated only to a finer resolution (e.g., PT60M →
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>        PT15M).
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>      - Resolution changes apply only to future samples; historical
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>        samples retain their original resolution.
+</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3619,10 +3618,10 @@ using revision-aware listing operations.</p>
 <p>!!! note &#34;Revision Behavior&#34;
     Every successful update creates a new metadata revision.
     Revision numbers increase monotonically and allow clients to:</p>
-<div class="language-text highlight"><pre><span></span><code>  • detect configuration drift,
-  • reconcile state across microservices,
-  • audit changes over time.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>  • detect configuration drift,
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>  • reconcile state across microservices,
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>  • audit changes over time.
+</span></code></pre></div>
 <p>!!! example &#34;Example Response&#34;
     <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="err">&amp;#</span><span class="mi">34</span><span class="err">;e</span><span class="kc">nter</span><span class="err">prise_id&amp;#</span><span class="mi">34</span><span class="err">;</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
@@ -3683,46 +3682,51 @@ using revision-aware listing operations.</p>
 <p>A single ingestion event for one Market Location sample.</p>
 <p>Each request message processes exactly one sample and produces one
 acknowledgement response.</p>
-<p>The server performs strict validation of:
+<p>The server performs validation of:
   • timestamp alignment with the Market Location&#39;s contractual resolution,
   • energy-flow direction against supported_directions,
   • metric_type against supported metrics,
   • metric_unit consistency with metric_type,
-  • revision monotonicity for the (ML, direction, metric, timestamp) tuple.</p>
+  • what is already stored at the exact (ML, direction, metric, timestamp,
+    revision) tuple, to decide whether to store the sample, answer that
+    it is already stored unchanged, or report a conflict.</p>
 <p>!!! important &#34;Correction via revisioning (no deletion)&#34;
     The MarketMeteringService never deletes samples. Regulated metering
     processes require a full historical audit trail.</p>
-<div class="language-text highlight"><pre><span></span><code>A previously ingested sample is corrected by submitting a new revision
-with the same sample_time but a higher revision value.
-
-Typical patterns:
-  • Invalidate a value → send a new revision with
-    `quality = DATA_QUALITY_MISSING` and value = 0.
-  • Correct a value    → send a new revision with the corrected value
-    and `quality = DATA_QUALITY_CORRECTED`.
-
-The backend selects the highest revision when serving data, while older
-revisions remain queryable via revision strategies.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>A previously ingested sample is corrected by submitting a new sample
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>for the same sample_time, under a revision number chosen by the
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>client. The revision does not have to be higher than earlier ones; a
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>lower revision is still stored and kept in the history, it just does
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>not become the latest value.
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>Typical patterns:
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>  • Invalidate a value → send a new revision with
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>    `quality = DATA_QUALITY_MISSING` and value = 0.
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>  • Correct a value    → send a new revision with the corrected value
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>    and `quality = DATA_QUALITY_CORRECTED`.
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>The backend selects the highest revision when serving data, while older
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>revisions remain queryable via revision strategies.
+</span></code></pre></div>
 <p>!!! warning &#34;Timestamp alignment is mandatory&#34;
     sample.sample_time MUST align with the Market Location&#39;s contractual
     time_resolution.</p>
-<div class="language-text highlight"><pre><span></span><code>Example:
-  time_resolution = PT15M → allowed times are:
-    00:00, 00:15, 00:30, 00:45, ...
-
-Misaligned timestamps are rejected. By default, the service rejects
-samples whose `sample_time` is in the future relative to the server
-clock and may also reject samples that are too far in the past.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>Example:
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  time_resolution = PT15M → allowed times are:
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>    00:00, 00:15, 00:30, 00:45, ...
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>Misaligned timestamps are rejected. By default, the service rejects
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>samples whose `sample_time` is in the future relative to the server
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>clock and may also reject samples that are too far in the past.
+</span></code></pre></div>
 <p>!!! warning &#34;Metric-unit consistency is validated&#34;
     The provided metric_unit MUST be compatible with metric_type.
         ENERGY → {Wh, kWh, MWh}
         POWER  → {W, kW, MW}
         REACTIVE_ENERGY → {VArh, kVArh, MVArh}
         REACTIVE_POWER  → {VAr, kVAr, MVAr}</p>
-<div class="language-text highlight"><pre><span></span><code>The backend does not perform unit conversion.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>The backend does not perform unit conversion.
+</span></code></pre></div>
 <p>!!! warning &#34;Direction and metric must be allowed&#34;
     direction MUST be present in the Market Location&#39;s supported_directions.
     metric_type MUST be supported for ingestion by the service.</p>
@@ -4265,7 +4269,7 @@ version of each entity or the full revision history.</p>
 <tr>
 <td>SAMPLE_UPSERT_ERROR_CODE_REVISION_TOO_OLD</td>
 <td>2</td>
-<td>REVISION_TOO_OLD: Revision is older than stored; cannot overwrite.</td>
+<td>REVISION_TOO_OLD: Reserved for backward compatibility; the service no longer returns this code. A sample with a revision lower than the one already stored is accepted and kept, not rejected.</td>
 </tr>
 <tr>
 <td>SAMPLE_UPSERT_ERROR_CODE_UNSUPPORTED_DIRECTION</td>
@@ -4320,15 +4324,15 @@ different fixed intervals.</p>
 <p>!!! example &#34;Common resolution examples&#34;
     These intervals are commonly encountered in interval metering systems
     worldwide:</p>
-<div class="language-text highlight"><pre><span></span><code>| Jurisdiction        | Metric Type      | Resolution
-|---------------------|------------------|------------
-| Germany (MaLo)      | Energy (kWh)     | PT15M
-| UK (MPAN)           | Energy (kWh)     | PT30M
-| Australia (NEM12)   | Energy (Wh)      | PT5M
-| US (ERCOT)          | Power (kW)       | PT5M
-| US (PJM/ISO-NE)     | Power/Energy     | PT1H
-| Smart meters (AMI)  | Energy           | PT1M
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>| Jurisdiction        | Metric Type      | Resolution
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>|---------------------|------------------|------------
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>| Germany (MaLo)      | Energy (kWh)     | PT15M
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>| UK (MPAN)           | Energy (kWh)     | PT30M
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>| Australia (NEM12)   | Energy (Wh)      | PT5M
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>| US (ERCOT)          | Power (kW)       | PT5M
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>| US (PJM/ISO-NE)     | Power/Energy     | PT1H
+</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>| Smart meters (AMI)  | Energy           | PT1M
+</span></code></pre></div>
 <p>!!! note &#34;Primary Resolution&#34;
     A Market Location typically has one primary contractual resolution.
     Some systems may support additional resolutions (e.g., for telemetry
@@ -4394,23 +4398,23 @@ different fixed intervals.</p>
 <p>Metering data ingestion is performed using the bidirectional stream
        Each message carries a single metering value together with its
        metadata, and corrections are applied by submitting a new sample
-       for the same timestamp and a higher revision. The service never
-       deletes or overwrites earlier revisions; instead, each correction
-       creates an immutable audit trail.</p>
-<div class="language-text highlight"><pre><span></span><code>5. Retrieve historical and real-time metering data
-
-   Depending on the time filter, the service may return a finite
-   historical dataset, continue seamlessly into real-time mode once
-   historical samples are exhausted, or stream only real-time
-   measurements if no start_time is provided. Optional resampling
-   may be applied to request coarser intervals; in this mode,
-   late-arriving native samples can trigger corrected resampled
-   outputs for previously emitted windows.
-
-Together, these operations form a complete lifecycle for managing,
-correcting, and streaming billing-grade metering data across global
-electricity markets.
-</code></pre></div>
+       for the same timestamp under a revision chosen by the client.
+       The service never deletes or overwrites earlier revisions;
+       instead, each correction creates an immutable audit trail.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>5. Retrieve historical and real-time metering data
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>   Depending on the time filter, the service may return a finite
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>   historical dataset, continue seamlessly into real-time mode once
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>   historical samples are exhausted, or stream only real-time
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>   measurements if no start_time is provided. Optional resampling
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>   may be applied to request coarser intervals; in this mode,
+</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>   late-arriving native samples can trigger corrected resampled
+</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>   outputs for previously emitted windows.
+</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>
+</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>Together, these operations form a complete lifecycle for managing,
+</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>correcting, and streaming billing-grade metering data across global
+</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>electricity markets.
+</span></code></pre></div>
 <p>!!! important &#34;Authentication&#34;
     All requests to MarketMeteringService must be signed. The key
     identifier and signature must be included in the request metadata
