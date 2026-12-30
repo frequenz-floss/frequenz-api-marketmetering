@@ -104,8 +104,10 @@ import "google/protobuf/timestamp.proto";
 //       • regulatory-grade immutability
 //       • deterministic reconstruction of state timelines
 //
-//     Sample revisions increase only when new corrective data is received.
-//     Metadata revisions increase when a Market Location's config changes.
+//     A new sample revision is created only when new or corrective data is
+//     received; the client picks the revision number, so it does not have
+//     to increase. Metadata revisions increase when a Market Location's
+//     config changes.
 //
 //     This supports regulatory auditability and lifecycle tracking.
 //
@@ -152,9 +154,9 @@ import "google/protobuf/timestamp.proto";
 //        Metering data ingestion is performed using the bidirectional stream
 //        Each message carries a single metering value together with its
 //        metadata, and corrections are applied by submitting a new sample
-//        for the same timestamp and a higher revision. The service never
-//        deletes or overwrites earlier revisions; instead, each correction
-//        creates an immutable audit trail.
+//        for the same timestamp under a revision chosen by the client.
+//        The service never deletes or overwrites earlier revisions;
+//        instead, each correction creates an immutable audit trail.
 //
 //     5. Retrieve historical and real-time metering data
 //
@@ -519,7 +521,9 @@ enum SampleUpsertErrorCode {
   // REVISION_CONFLICT: Same revision exists, but the payload differs.
   SAMPLE_UPSERT_ERROR_CODE_REVISION_CONFLICT = 1;
 
-  // REVISION_TOO_OLD: Revision is older than stored; cannot overwrite.
+  // REVISION_TOO_OLD: Reserved for backward compatibility; the service no
+  // longer returns this code. A sample with a revision lower than the one
+  // already stored is accepted and kept, not rejected.
   SAMPLE_UPSERT_ERROR_CODE_REVISION_TOO_OLD = 2;
 
   // UNSUPPORTED_DIRECTION: Direction not supported by this Market Location.
@@ -853,13 +857,17 @@ message MarketLocationSample {
   // Quality classification of the native reading.
   DataQuality quality = 3;
 
-  // Revision number used to correct previously ingested samples.
-  //
-  // Monotonically increasing revision number for the exact tuple:
+  // Revision number used to correct or replace a previously ingested
+  // sample for the exact tuple:
   //   (market_location, direction, metric_type, sample_time)
   //
-  // Larger numbers represent newer revisions. A new revision replaces the
-  // previous one only for the same key tuple.
+  // The client picks this number and it does not have to increase from
+  // one sample to the next. A sample is stored under its own revision
+  // when that revision is not already taken. Reads return the sample
+  // with the highest revision for the tuple as the latest value, no
+  // matter the order in which revisions arrived. Sending the same
+  // revision again with the same values is a no-op; sending it with
+  // different values is rejected as REVISION_CONFLICT.
   uint64 revision = 4;
 }
 
@@ -960,8 +968,7 @@ message SampleUpsertError {
   //       payload. The returned sample has the same revision number.
   //
   //   • REVISION_TOO_OLD
-  //       A newer revision already exists. The returned sample represents
-  //       the latest stored revision (highest numeric revision).
+  //       The service no longer returns this code.
   //
   //   • Other error codes
   //       This field is unset.
@@ -1517,19 +1524,24 @@ message ListMarketLocationsResponse {
 // Each request message processes exactly one sample and produces one
 // acknowledgement response.
 //
-// The server performs strict validation of:
+// The server performs validation of:
 //   • timestamp alignment with the Market Location's contractual resolution,
 //   • energy-flow direction against supported_directions,
 //   • metric_type against supported metrics,
 //   • metric_unit consistency with metric_type,
-//   • revision monotonicity for the (ML, direction, metric, timestamp) tuple.
+//   • what is already stored at the exact (ML, direction, metric, timestamp,
+//     revision) tuple, to decide whether to store the sample, answer that
+//     it is already stored unchanged, or report a conflict.
 //
 // !!! important "Correction via revisioning (no deletion)"
 //     The MarketMeteringService never deletes samples. Regulated metering
 //     processes require a full historical audit trail.
 //
-//     A previously ingested sample is corrected by submitting a new revision
-//     with the same sample_time but a higher revision value.
+//     A previously ingested sample is corrected by submitting a new sample
+//     for the same sample_time, under a revision number chosen by the
+//     client. The revision does not have to be higher than earlier ones; a
+//     lower revision is still stored and kept in the history, it just does
+//     not become the latest value.
 //
 //     Typical patterns:
 //       • Invalidate a value → send a new revision with

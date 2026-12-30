@@ -2,24 +2,16 @@
 
 ## Summary
 
-This is the initial release of the Market Metering API. It defines market
-location lifecycle operations and revisioned metering-sample streams using the
-common grid model.
+This release only fixes documentation. No field, enum value, or message changed.
 
 ## Upgrading
 
-- Replaced `MarketLocationSelector` with `frequenz.api.common.v1alpha8.grid.MarketLocationRef`
-  across Market Metering API requests and references.
-- Renamed the local `MarketLocation` message to `MarketLocationMetadata`
-  to distinguish descriptive metadata from the common market location identity.
-- Renamed `market_location_id_filters` to `market_location_id_values`.
-- Updated examples to use the new `market_location` and
-  `market_location_metadata` structure.
-- Bumped `frequenz-api-common` dependency to `>= 0.8.11`.
+<!-- Here goes notes on how to upgrade from previous versions, including deprecations and what they should be replaced with -->
 
 ## New Features
 
-- Added RPCs to create, update, activate, deactivate, and list market
-  locations.
-- Added a bidirectional stream for revisioned metering-sample upserts.
-- Added a server stream for receiving revisioned or resampled metering data.
+<!-- Here goes the main new features and examples or instructions on how to use them -->
+
+## Bug Fixes
+
+- Fixed several comments that described old sample revision rules. The service now accepts a sample revision lower than the one already stored, and keeps it in the history instead of rejecting it. `REVISION_TOO_OLD` stays in the API for compatibility, but the service no longer returns it.
